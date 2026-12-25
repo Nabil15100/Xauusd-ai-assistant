@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XAUUSD AI Trade Assistant</title>
+<style>
+  :root{--bg:#0d1117;--card:#161b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--green:#3fb950;--red:#f85149;--yellow:#d29922;--blue:#58a6ff;--accent:#1f6feb}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;padding:16px}
+  .container{max-width:1200px;margin:0 auto}
+  header{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-bottom:1px solid var(--border);margin-bottom:20px}
+  header h1{font-size:1.3rem}
+  .status{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--muted)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-bottom:20px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px}
+  .card h2{font-size:.75rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:12px}
+  .signal-box{text-align:center;padding:24px;border-radius:10px;background:var(--card);border:2px solid var(--border);margin-bottom:20px}
+  .signal-box.long{border-color:var(--green);background:rgba(63,185,80,.08)}
+  .signal-box.short{border-color:var(--red);background:rgba(248,81,73,.08)}
+  .signal-box.wait{border-color:var(--yellow);background:rgba(210,153,34,.08)}
+  .signal-label{font-size:.8rem;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin-bottom:8px}
+  .signal-value{font-size:2.2rem;font-weight:800}
+  .signal-box.long .signal-value{color:var(--green)}
+  .signal-box.short .signal-value{color:var(--red)}
+  .signal-box.wait .signal-value{color:var(--yellow)}
+  .signal-reason{font-size:.85rem;color:var(--muted);margin-top:8px}
+  .metric{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:.88rem}
+  .metric:last-child{border-bottom:none}
+  .metric .label{color:var(--muted)}
+  .metric .value{font-weight:600}
+  .value.green{color:var(--green)}.value.red{color:var(--red)}.value.yellow{color:var(--yellow)}.value.blue{color:var(--blue)}
+  button{background:var(--accent);color:#fff;border:none;padding:10px 20px;border-radius:8px;font-weight:600;cursor:pointer;font-size:.9rem;transition:opacity .2s}
+  button:hover{opacity:.85}button:disabled{opacity:.4;cursor:not-allowed}
+  .btn-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .btn-secondary{background:var(--border)}
+  .checklist{list-style:none}
+  .checklist li{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:.85rem;border-bottom:1px solid var(--border)}
+  .checklist li:last-child{border-bottom:none}
+  .check{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;flex-shrink:0}
+  .check.pass{background:rgba(63,185,80,.2);color:var(--green)}
+  .check.fail{background:rgba(248,81,73,.2);color:var(--red)}
+  .check.neutral{background:rgba(139,148,158,.2);color:var(--muted)}
+  .log{background:#0d1117;border:1px solid var(--border);border-radius:8px;padding:12px;font-family:'SF Mono',Monaco,monospace;font-size:.78rem;max-height:200px;overflow-y:auto;color:var(--muted)}
+  .log .entry{color:var(--green)}.log .exit{color:var(--red)}.log .info{color:var(--blue)}
+  .input-row{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .input-row input{background:#0d1117;border:1px solid var(--border);border-radius:6px;padding:8px 12px;color:var(--text);font-size:.85rem;flex:1;min-width:120px}
+  .input-group{flex:1;min-width:120px}
+  .input-group label{font-size:.75rem;color:var(--muted);display:block;margin-bottom:4px}
+  footer{text-align:center;color:var(--muted);font-size:.75rem;padding:24px 0 8px;border-top:1px solid var(--border);margin-top:24px}
+  @media(max-width:600px){.signal-value{font-size:1.6rem}header h1{font-size:1rem}}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>⚡ XAUUSD AI Trade Assistant</h1>
+    <div class="status"><span class="dot"></span><span id="statusText">Sedia</span></div>
+  </header>
+
+  <div class="signal-box wait" id="signalBox">
+    <div class="signal-label">Isyarat Semasa</div>
+    <div class="signal-value" id="signalValue">—</div>
+    <div class="signal-reason" id="signalReason">Klik "Analisis" untuk ambil data Twelve Data</div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>📡 Data Twelve Data</h2>
+      <div class="metric"><span class="label">Simbol</span><span class="value">XAU/USD</span></div>
+      <div class="metric"><span class="label">Timeframe</span><span class="value">M15</span></div>
+      <div class="metric"><span class="label">Bar</span><span class="value" id="barCount">—</span></div>
+      <div class="btn-row">
+        <button onclick="analisis()" id="btnAnalisis">🔍 Analisis</button>
+        <button class="btn-secondary" onclick="hantarTelegram()" id="btnTelegram">📤 Hantar Telegram</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>✅ Checklist Syarat Entry</h2>
+      <ul class="checklist" id="checklist">
+        <li><span class="check neutral">—</span> EMA 12/26</li>
+        <li><span class="check neutral">—</span> Donchian 20</li>
+        <li><span class="check neutral">—</span> HTF EMA20 H1</li>
+        <li><span class="check neutral">—</span> RSI(14) &lt;45 / &gt;55</li>
+        <li><span class="check neutral">—</span> Pullback EMA12</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>💰 Kalkulator Saiz Posisi</h2>
+      <div class="input-row">
+        <div class="input-group"><label>Akaun (USD)</label><input type="number" id="accountSize" value="1000" oninput="updatePosition()"></div>
+        <div class="input-group"><label>Risk %</label><input type="number" id="riskPct" value="1" step="0.1" oninput="updatePosition()"></div>
+        <div class="input-group"><label>ATR (USD)</label><input type="number" id="atrInput" value="5" step="0.1" oninput="updatePosition()"></div>
+      </div>
+      <div class="metric"><span class="label">Risk USD</span><span class="value blue" id="riskUsd">$10.00</span></div>
+      <div class="metric"><span class="label">SL Distance</span><span class="value" id="slDist">$10.00</span></div>
+      <div class="metric"><span class="label">Saiz Posisi</span><span class="value green" id="posSize">0.10 lot</span></div>
+      <div class="metric"><span class="label">TP Distance</span><span class="value" id="tpDist">$20.00</span></div>
+    </div>
+
+    <div class="card">
+      <h2>📈 Maklumat Pasaran</h2>
+      <div class="metric"><span class="label">Harga Terkini</span><span class="value" id="lastPrice">—</span></div>
+      <div class="metric"><span class="label">EMA12</span><span class="value" id="ema12Val">—</span></div>
+      <div class="metric"><span class="label">EMA26</span><span class="value" id="ema26Val">—</span></div>
+      <div class="metric"><span class="label">RSI(14)</span><span class="value" id="rsiVal">—</span></div>
+      <div class="metric"><span class="label">ATR(14)</span><span class="value" id="atrVal">—</span></div>
+      <div class="metric"><span class="label">Donchian High</span><span class="value" id="donHiVal">—</span></div>
+      <div class="metric"><span class="label">Donchian Low</span><span class="value" id="donLoVal">—</span></div>
+    </div>
+
+    <div class="card" style="grid-column:1/-1">
+      <h2>📝 Log Analisis</h2>
+      <div class="log" id="log">Menunggu data...</div>
+    </div>
+  </div>
+
+  <footer>
+    <p>AI Trade Assistant · Strategi: Confluence of Confluence + Pullback EMA12</p>
+    <p>Bukan nasihat kewangan. Uji dengan paper trade sebelum akaun sebenar.</p>
+  </footer>
+</div>
+
+<script>
+const CONFIG={emaFast:12,emaSlow:26,donchian:20,rsiPeriod:14,rsiLow:45,rsiHigh:55,slMult:2,tpMult:4,spread:.68};
+let bars=[],lastSignal=null;
+
+function log(msg,cls='info'){const el=document.getElementById('log');const t=new Date().toLocaleTimeString('ms-MY');el.innerHTML+=`<div class="${cls}">[${t}] ${msg}</div>`;el.scrollTop=el.scrollHeight}
+
+function ema(v,p){const k=2/(p+1),o=[v[0]];for(let i=1;i<v.length;i++)o.push(v[i]*k+o[i-1]*(1-k));return o}
+function rsi(v,p){const o=new Array(v.length).fill(50);let g=0,l=0;for(let i=1;i<v.length;i++){const d=v[i]-v[i-1],gg=Math.max(d,0),ll=Math.max(-d,0);if(i<=p){g+=gg;l+=ll;if(i===p){g/=p;l/=p;o[i]=l===0?100:100-100/(1+g/l)}}else{g=(g*(p-1)+gg)/p;l=(l*(p-1)+ll)/p;o[i]=l===0?100:100-100/(1+g/l)}}return o}
+function atr(b,p){const o=new Array(b.length).fill(0);let pc=b[0].close;const tr=[];for(let i=0;i<b.length;i++){const t=Math.max(b[i].high-b[i].low,Math.abs(b[i].high-pc),Math.abs(b[i].low-pc));tr.push(t);pc=b[i].close}let s=0;for(let i=0;i<b.length;i++){if(i<p){s+=tr[i];o[i]=s/(i+1)}else{o[i]=(o[i-1]*(p-1)+tr[i])/p}}return o}
+function donchian(b,p){const hi=new Array(b.length).fill(0),lo=new Array(b.length).fill(0);for(let i=p;i<b.length;i++){let h=-Infinity,l=Infinity;for(let j=i-p;j<i;j++){h=Math.max(h,b[j].high);l=Math.min(l,b[j].low)}hi[i]=h;lo[i]=l}return{hi,lo}}
+
+async function analisis(){
+  try{
+    document.getElementById('statusText').textContent='Mengambil data...';
+    document.getElementById('btnAnalisis').disabled=true;
+    const res=await fetch('/api/xau');
+    const data=await res.json();
+    if(data.status==='error') throw new Error(data.message||'Twelve Data error');
+    const values=data.values;
+    if(!values||values.length<30) throw new Error('Data terlalu sedikit');
+    bars=values.map(v=>({dt:new Date(v.datetime),open:+v.open,high:+v.high,low:+v.low,close:+v.close})).reverse();
+    document.getElementById('barCount').textContent=bars.length;
+
+    const closes=bars.map(b=>b.close);
+    const ema12=ema(closes,CONFIG.emaFast),ema26=ema(closes,CONFIG.emaSlow);
+    const rsi14=rsi(closes,CONFIG.rsiPeriod),atr14=atr(bars,14);
+    const don=donchian(bars,CONFIG.donchian);
+
+    // HTF H1
+    const h1Map=new Map();
+    for(let i=0;i<bars.length;i++){const k=bars[i].dt.toISOString().slice(0,13);if(!h1Map.has(k))h1Map.set(k,[]);h1Map.get(k).push(bars[i].close)}
+    const h1Keys=Array.from(h1Map.keys()).sort();
+    const h1Closes=h1Keys.map(k=>{const a=h1Map.get(k);return a[a.length-1]});
+    const h1Ema20=h1Closes.length>=20?ema(h1Closes,20):null;
+    const h1Bull=h1Ema20?h1Closes[h1Closes.length-1]>h1Ema20[h1Ema20.length-1]:null;
+
+    const i=bars.length-1,b=bars[i];
+    const last={close:b.close,ema12:ema12[i],ema26:ema26[i],rsi:rsi14[i],atr:atr14[i],donHi:don.hi[i],donLo:don.lo[i],h1Bull};
+
+    document.getElementById('lastPrice').textContent=last.close.toFixed(2);
+    document.getElementById('ema12Val').textContent=last.ema12.toFixed(2);
+    document.getElementById('ema26Val').textContent=last.ema26.toFixed(2);
+    document.getElementById('rsiVal').textContent=last.rsi.toFixed(1);
+    document.getElementById('atrVal').textContent=last.atr.toFixed(2);
+    document.getElementById('donHiVal').textContent=last.donHi?last.donHi.toFixed(2):'—';
+    document.getElementById('donLoVal').textContent=last.donLo?last.donLo.toFixed(2):'—';
+    document.getElementById('atrInput').value=last.atr.toFixed(2);
+    updatePosition();
+
+    const checks={
+      ema:last.ema12>last.ema26?'long':'short',
+      don:last.close>last.donHi?'long':(last.close<last.donLo?'short':'none'),
+      htf:last.h1Bull===true?'long':(last.h1Bull===false?'short':'none'),
+      rsi:last.rsi<CONFIG.rsiLow?'long':(last.rsi>CONFIG.rsiHigh?'short':'none'),
+      pullback:(last.close>last.ema12&&b.low<=last.ema12)?'long':(last.close<last.ema12&&b.high>=last.ema12)?'short':'none'
+    };
+
+    const checkEls=document.querySelectorAll('#checklist .check');
+    const keys=['ema','don','htf','rsi','pullback'];
+    keys.forEach((k,idx)=>{const el=checkEls[idx],v=checks[k];if(v==='long'){el.className='check pass';el.textContent='L'}else if(v==='short'){el.className='check fail';el.textContent='S'}else{el.className='check neutral';el.textContent='—'}});
+
+    const allLong=keys.every(k=>checks[k]==='long'),allShort=keys.every(k=>checks[k]==='short');
+    const box=document.getElementById('signalBox'),valEl=document.getElementById('signalValue'),reasonEl=document.getElementById('signalReason');
+
+    if(allLong){
+      box.className='signal-box long';valEl.textContent='LONG';reasonEl.textContent='Semua 5 syarat dipenuhi — entry buy';
+      lastSignal={side:'LONG',price:last.close,ema12:last.ema12,ema26:last.ema26,rsi:last.rsi,atr:last.atr};
+      log('🟢 ISYARAT LONG — semua syarat dipenuhi','entry');
+    }else if(allShort){
+      box.className='signal-box short';valEl.textContent='SHORT';reasonEl.textContent='Semua 5 syarat dipenuhi — entry sell';
+      lastSignal={side:'SHORT',price:last.close,ema12:last.ema12,ema26:last.ema26,rsi:last.rsi,atr:last.atr};
+      log('🔴 ISYARAT SHORT — semua syarat dipenuhi','exit');
+    }else{
+      box.className='signal-box wait';valEl.textContent='TUNGGU';
+      const missing=keys.filter(k=>checks[k]==='none').length;
+      reasonEl.textContent=`Tiada isyarat — ${missing} syarat belum dipenuhi`;
+      lastSignal=null;
+      log(`⚪ Tiada isyarat — ${missing} syarat kosong`,'info');
+    }
+
+    document.getElementById('statusText').textContent='Selesai';
+    document.getElementById('btnAnalisis').disabled=false;
+    log(`Analisis selesai: ${bars.length} bar, harga ${last.close.toFixed(2)}, RSI ${last.rsi.toFixed(1)}`,'info');
+  }catch(err){
+    log('❌ Ralat: '+err.message,'exit');
+    document.getElementById('statusText').textContent='Ralat';
+    document.getElementById('btnAnalisis').disabled=false;
+  }
+}
+
+async function hantarTelegram(){
+  if(!lastSignal){log('⚠️ Tiada isyarat untuk dihantar. Klik Analisis dahulu.','info');return}
+  try{
+    const msg=`<b>XAUUSD ${lastSignal.side}</b>\nHarga: ${lastSignal.price.toFixed(2)}\nEMA12: ${lastSignal.ema12.toFixed(2)}\nEMA26: ${lastSignal.ema26.toFixed(2)}\nRSI: ${lastSignal.rsi.toFixed(1)}\nATR: ${lastSignal.atr.toFixed(2)}\nSL: ${(lastSignal.price-lastSignal.atr*CONFIG.slMult).toFixed(2)} / ${(lastSignal.price+lastSignal.atr*CONFIG.slMult).toFixed(2)}\nTP: ${(lastSignal.price+lastSignal.atr*CONFIG.tpMult).toFixed(2)} / ${(lastSignal.price-lastSignal.atr*CONFIG.tpMult).toFixed(2)}`;
+    const res=await fetch('/api/telegram',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:msg})});
+    const data=await res.json();
+    if(data.ok) log('📤 Isyarat dihantar ke Telegram','entry');
+    else throw new Error(data.error||'Telegram error');
+  }catch(err){log('❌ Telegram: '+err.message,'exit')}
+}
+
+function updatePosition(){
+  const account=+document.getElementById('accountSize').value||0;
+  const riskPct=+document.getElementById('riskPct').value||0;
+  const atrVal=+document.getElementById('atrInput').value||0;
+  const riskUsd=account*riskPct/100;
+  const slDist=atrVal*CONFIG.slMult,tpDist=atrVal*CONFIG.tpMult;
+  const lotSize=slDist>0?riskUsd/slDist:0;
+  document.getElementById('riskUsd').textContent='$'+riskUsd.toFixed(2);
+  document.getElementById('slDist').textContent='$'+slDist.toFixed(2);
+  document.getElementById('tpDist').textContent='$'+tpDist.toFixed(2);
+  document.getElementById('posSize').textContent=lotSize.toFixed(2)+' lot';
+}
+updatePosition();
+</script>
+</body>
+</html>
