@@ -1,0 +1,12 @@
+{
+  "name": "xauusd-ai-assistant",
+  "version": "1.0.0",
+  "description": "XAUUSD AI Trade Assistant — Twelve Data + Telegram",
+  "main": "server.js",
+  "scripts": {
+    "dev": "vercel dev"
+  },
+  "dependencies": {
+    "axios": "^1.6.0"
+  }
+}
