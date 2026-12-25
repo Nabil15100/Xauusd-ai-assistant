@@ -46,6 +46,22 @@ function donchian(bars, p) {
 
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
+
+  // Ujian: ?test=1 hantar mesej ujian ke Telegram
+  const isTest = req.query && req.query.test === '1';
+  if (isTest) {
+    try {
+      await axios.post(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`, {
+        chat_id: TG_CHAT,
+        text: '✅ Ujian Telegram — XAUUSD AI Trade Assistant berfungsi!',
+        parse_mode: 'HTML'
+      });
+      return res.status(200).json({ test: true, sent: true });
+    } catch (e) {
+      return res.status(500).json({ test: true, sent: false, error: e.message });
+    }
+  }
+
   try {
     // 1. Ambil data Twelve Data
     const r = await axios.get('https://api.twelvedata.com/time_series', {
